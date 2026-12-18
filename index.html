@@ -123,8 +123,9 @@
     box-shadow:var(--shadow), inset 0 1px 0 var(--hair);
   }
   .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0}
-  .brand{font-size:15px;font-weight:700;letter-spacing:-.01em}
-  .stats{display:flex;gap:8px}
+  .brand{font-size:15px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+  .stats{display:flex;gap:8px;min-width:0}
+  .pill .badge{margin-left:2px;align-self:center}
   .pill{
     display:flex;align-items:baseline;gap:4px;
     padding:6px 12px;border-radius:99px;
@@ -135,8 +136,9 @@
     box-shadow:inset 0 1px 0 var(--hair);
     font-variant-numeric:tabular-nums;
   }
+  .pill{white-space:nowrap}
   .pill b{font-size:15px;font-weight:700;line-height:1}
-  .pill span{font-size:11px;color:var(--muted)}
+  .pill span{font-size:11px;color:var(--muted);white-space:nowrap}
   .strip{display:flex;align-items:center;gap:10px;padding:0 4px}
   .track{flex:1;height:5px;border-radius:99px;background:var(--track);overflow:hidden}
   .fill{height:100%;width:0;border-radius:99px;background:var(--green);opacity:.65;transition:width .3s ease}
@@ -267,6 +269,30 @@
   .lvl-stars{flex:0 0 auto;font-size:14px;letter-spacing:2px;color:var(--track)}
   .lvl-stars .on{color:#d99b1f}
   @media (prefers-color-scheme: dark){ .lvl-stars .on{color:#f2bb45} }
+  .lvl-gate{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .lvl-track{flex:1;height:4px;border-radius:99px;background:var(--track);overflow:hidden}
+  .lvl-fill{display:block;height:100%;border-radius:99px;background:var(--green);opacity:.75;transition:width .3s ease}
+  .lvl-count{font-size:10px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lvl.is-locked .lvl-fill{opacity:.28}
+  .badge{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
+    padding:0 4px;border-radius:99px;background:#d99b1f;color:#fff;font-size:9.5px;font-weight:800;
+    font-style:normal;line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  @media (prefers-color-scheme: dark){ .badge{background:#f2bb45;color:#2a1c00} }
+  .badgerow{display:flex;justify-content:center;gap:8px;min-height:20px;flex-wrap:wrap}
+  .badgerow .chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;
+    border:1px solid var(--glass-line);background:var(--glass-soft);color:var(--muted);
+    font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+  .badgerow .chip.on{color:var(--ink);border-color:rgba(217,155,31,.55);background:rgba(217,155,31,.14)}
+  .badgerow .chip.new{box-shadow:0 0 0 2px rgba(217,155,31,.32)}
+  @media (max-width:380px){
+    .lvl{gap:10px;padding:10px 11px}
+    .lvl-n{width:26px;height:26px;font-size:13px}
+    .lvl-name{font-size:14px}
+  }
+  @media (max-width:430px){
+    .bar{flex-wrap:wrap}
+    .stats{flex:1 1 100%;justify-content:space-between;gap:6px}
+  }
   .wide{width:100%;margin-left:0;text-align:center;justify-content:center}
   .linkbtn{background:none;border:0;color:var(--muted);font:inherit;font-size:11px;text-decoration:underline;padding:2px;cursor:pointer;align-self:center}
   .stars{display:flex;justify-content:center;gap:12px;font-size:42px;line-height:1;color:var(--track)}
@@ -286,10 +312,11 @@
     <div class="brand">Add it up</div>
     <div class="stats" id="statsPlay" hidden>
       <span class="pill"><b id="score">0</b><span>right</span></span>
-      <span class="pill"><b id="streak">0</b><span>in a row</span></span>
+      <span class="pill"><b id="streak">0</b><span>in a row</span><i class="badge" id="badgePlay" hidden></i></span>
     </div>
     <div class="stats" id="statsHome">
       <span class="pill"><b id="days">0</b><span>day streak</span></span>
+      <span class="pill"><b id="run">0</b><span>in a row</span><i class="badge" id="badgeHome" hidden></i></span>
       <span class="pill"><b id="totalStars">0</b><span>stars</span></span>
     </div>
   </header>
@@ -302,7 +329,7 @@
   <section class="card glass" id="home">
     <div class="homehead">
       <div class="qlabel">Pick a level</div>
-      <div class="homenote" id="homeNote">Eight right out of ten, with no more than two run out, opens the next level.</div>
+      <div class="homenote" id="homeNote">Ten answers inside the time at a level opens the next one. Slow or wrong answers do not count.</div>
     </div>
     <div class="levels" id="levels"></div>
     <button class="ghost wide" id="practiceBtn" type="button">Practice, nothing saved</button>
@@ -328,6 +355,7 @@
       <div>Average time<b id="doneAvg">0.0s</b></div>
       <div>Ran out<b id="doneOut">0</b></div>
     </div>
+    <div class="badgerow" id="doneBadges"></div>
     <div class="donebtns">
       <button class="again" id="again" type="button">Play again</button>
       <button class="ghost" id="toLevels" type="button">Levels</button>
@@ -373,16 +401,16 @@
      ------------------------------------------------------------------ */
   var CONFIG = {
     round: 10,                 // sums in a round
-    passCorrect: 8,            // right answers needed to pass a level
-    passMaxTimeouts: 2,        // run-outs allowed and still pass
+    gateReps: 10,              // fast answers needed at a level to open the next one
     stars: { three: 10, two: 8, one: 6 },   // minimum right for 3, 2, 1 stars
+    badges: [10, 25, 50],      // run of right answers that earns a badge
     levels: [
-      { name:'No carrying',            digits:2, carry:false, seconds:30 },
-      { name:'Carrying',               digits:2, carry:true,  seconds:30 },
-      { name:'Carrying, quicker',      digits:2, carry:true,  seconds:20 },
-      { name:'Three digits',           digits:3, carry:false, seconds:30 },
-      { name:'Three digits, carrying', digits:3, carry:true,  seconds:30 },
-      { name:'Mixed, 15 seconds',      digits:0, carry:null,  seconds:15 }
+      { name:'No carrying',            digits:2, carry:false, seconds:30, fast:5.0 },
+      { name:'Carrying',               digits:2, carry:true,  seconds:30, fast:4.6 },
+      { name:'Carrying, quicker',      digits:2, carry:true,  seconds:20, fast:4.2 },
+      { name:'Three digits',           digits:3, carry:false, seconds:30, fast:3.8 },
+      { name:'Three digits, carrying', digits:3, carry:true,  seconds:30, fast:3.4 },
+      { name:'Mixed, 15 seconds',      digits:0, carry:null,  seconds:15, fast:3.0 }
     ]
   };
   var SAVE_KEY = 'additup.progress.v1';
@@ -392,6 +420,8 @@
     statsPlay:document.getElementById('statsPlay'), statsHome:document.getElementById('statsHome'),
     score:document.getElementById('score'), streak:document.getElementById('streak'),
     days:document.getElementById('days'), totalStars:document.getElementById('totalStars'),
+    run:document.getElementById('run'), badgeHome:document.getElementById('badgeHome'),
+    badgePlay:document.getElementById('badgePlay'), doneBadges:document.getElementById('doneBadges'),
     strip:document.getElementById('strip'), qcount:document.getElementById('qcount'), fill:document.getElementById('fill'),
     home:document.getElementById('home'), levels:document.getElementById('levels'),
     practiceBtn:document.getElementById('practiceBtn'), resetBtn:document.getElementById('resetBtn'),
@@ -416,6 +446,7 @@
     prog:false, mode:'easy', practiceLimit:20,
     q:0, score:0, streak:0, best:0, out:0,
     a:0, b:0, correct:0, opts:[], times:[], locked:true, used:{},
+    counted:0, freshBadge:0, rs:0,
     startedAt:0, deadline:0, timer:null
   };
 
@@ -426,7 +457,7 @@
   function clamp(n,a,b){ return n<a?a:(n>b?b:n); }
 
   /* ---------- saved progress ---------- */
-  function blankProgress(){ return { v:1, passed:{}, stars:{}, best:{}, days:0, lastDay:null }; }
+  function blankProgress(){ return { v:2, reps:{}, stars:{}, best:{}, run:0, badges:{}, days:0, lastDay:null }; }
   function loadProgress(){
     var d = blankProgress();
     try{
@@ -435,17 +466,29 @@
       var o = JSON.parse(raw);
       if(!o || typeof o !== 'object') return d;
       var max = CONFIG.levels.length;
+      function levelNum(v){ var n = parseInt(v,10); return (n>=1 && n<=max) ? n : 0; }
+      // older saves recorded a pass per level; a pass carried ten right answers,
+      // so it opens that level's gate now.
       if(o.passed && typeof o.passed === 'object'){
-        for(var k in o.passed){ if(o.passed.hasOwnProperty(k)){ var n = parseInt(k,10);
-          if(n>=1 && n<=max && o.passed[k]) d.passed[n] = true; } }
+        for(var kp in o.passed){ if(o.passed.hasOwnProperty(kp)){ var np = levelNum(kp);
+          if(np && o.passed[kp]) d.reps[np] = CONFIG.gateReps; } }
+      }
+      if(o.reps && typeof o.reps === 'object'){
+        for(var kr in o.reps){ if(o.reps.hasOwnProperty(kr)){ var nr = levelNum(kr), vr = parseInt(o.reps[kr],10);
+          if(nr && isFinite(vr) && vr>=0) d.reps[nr] = clamp(vr, 0, CONFIG.gateReps); } }
       }
       if(o.stars && typeof o.stars === 'object'){
-        for(var k2 in o.stars){ if(o.stars.hasOwnProperty(k2)){ var n2 = parseInt(k2,10), v = parseInt(o.stars[k2],10);
-          if(n2>=1 && n2<=max && isFinite(v) && v>=0 && v<=3) d.stars[n2] = v; } }
+        for(var k2 in o.stars){ if(o.stars.hasOwnProperty(k2)){ var n2 = levelNum(k2), v = parseInt(o.stars[k2],10);
+          if(n2 && isFinite(v) && v>=0 && v<=3) d.stars[n2] = v; } }
       }
       if(o.best && typeof o.best === 'object'){
-        for(var k3 in o.best){ if(o.best.hasOwnProperty(k3)){ var n3 = parseInt(k3,10), b = parseFloat(o.best[k3]);
-          if(n3>=1 && n3<=max && isFinite(b) && b>0 && b<600) d.best[n3] = Math.round(b*10)/10; } }
+        for(var k3 in o.best){ if(o.best.hasOwnProperty(k3)){ var n3 = levelNum(k3), b = parseFloat(o.best[k3]);
+          if(n3 && isFinite(b) && b>0 && b<600) d.best[n3] = Math.round(b*10)/10; } }
+      }
+      var run = parseInt(o.run,10); d.run = (isFinite(run) && run>=0 && run<100000) ? run : 0;
+      if(o.badges && typeof o.badges === 'object'){
+        for(var kb in o.badges){ if(o.badges.hasOwnProperty(kb)){ var nb = parseInt(kb,10);
+          if(CONFIG.badges.indexOf(nb) !== -1 && o.badges[kb]) d.badges[nb] = true; } }
       }
       var dy = parseInt(o.days,10); d.days = (isFinite(dy) && dy>=0 && dy<100000) ? dy : 0;
       d.lastDay = (typeof o.lastDay === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(o.lastDay)) ? o.lastDay : null;
@@ -457,12 +500,34 @@
   }
   var SAVE = loadProgress();
 
-  function maxPassed(){
-    var m = 0;
-    for(var n in SAVE.passed){ if(SAVE.passed.hasOwnProperty(n) && SAVE.passed[n]) m = Math.max(m, parseInt(n,10)); }
-    return m;
+  function levelCleared(n){ return (SAVE.reps[n]||0) >= CONFIG.gateReps; }
+  function unlockedLevel(){
+    var n = 1;
+    while(n < CONFIG.levels.length && levelCleared(n)) n++;
+    return n;
   }
-  function unlockedLevel(){ return clamp(maxPassed()+1, 1, CONFIG.levels.length); }
+  function fastLimit(){ var L = CONFIG.levels[S.level]; return L ? L.fast : 0; }
+  function topBadge(){
+    var t = 0;
+    CONFIG.badges.forEach(function(b){ if(SAVE.badges[b]) t = Math.max(t,b); });
+    return t;
+  }
+  function paintBadges(){
+    var t = topBadge();
+    [el.badgeHome, el.badgePlay].forEach(function(node){
+      if(!node) return;
+      node.hidden = !t;
+      node.textContent = t ? String(t) : '';
+      node.setAttribute('aria-label', t ? 'streak badge ' + t : '');
+    });
+  }
+  function awardBadges(){
+    var fresh = 0;
+    CONFIG.badges.forEach(function(b){
+      if(SAVE.run >= b && !SAVE.badges[b]){ SAVE.badges[b] = true; fresh = b; }
+    });
+    return fresh;
+  }
   function totalStars(){
     var t = 0;
     for(var n in SAVE.stars){ if(SAVE.stars.hasOwnProperty(n)) t += SAVE.stars[n]||0; }
@@ -691,20 +756,26 @@
     el.levels.innerHTML = '';
     CONFIG.levels.forEach(function(L,i){
       var n = i+1, open = n <= unlocked;
+      var reps = SAVE.reps[n] || 0;
+      var best = SAVE.best[n];
+      var pct = Math.round(reps / CONFIG.gateReps * 100);
       var row = document.createElement('button');
       row.type = 'button';
       row.className = 'lvl' + (open ? '' : ' is-locked');
       row.disabled = !open;
-      var best = SAVE.best[n];
       row.innerHTML = '<span class="lvl-n">'+n+'</span>'+
         '<span class="lvl-body"><span class="lvl-name">'+L.name+'</span>'+
-        '<span class="lvl-meta">'+L.seconds+'s a sum'+(best?' \u00b7 best '+best.toFixed(1)+'s':'')+'</span></span>'+
+        '<span class="lvl-meta">'+L.fast.toFixed(1)+'s to beat'+(best?' \u00b7 best '+best.toFixed(1)+'s':'')+'</span>'+
+        '<span class="lvl-gate"><span class="lvl-track"><span class="lvl-fill" style="width:'+pct+'%"></span></span>'+
+        '<span class="lvl-count">'+reps+' of '+CONFIG.gateReps+'</span></span></span>'+
         '<span class="lvl-stars">'+starsMarkup(SAVE.stars[n]||0)+'</span>';
       row.addEventListener('click', function(){ if(open) startLevel(i); });
       el.levels.appendChild(row);
     });
     el.days.textContent = SAVE.days > 0 ? String(SAVE.days) : '0';
+    el.run.textContent = String(SAVE.run||0);
     el.totalStars.textContent = String(totalStars());
+    paintBadges();
     el.hint.textContent = '';
   }
 
@@ -731,9 +802,11 @@
 
   function newRound(){
     stopCountdown();
-    S.q = 0; S.score = 0; S.streak = 0; S.best = 0; S.out = 0;
+    S.q = 0; S.score = 0; S.streak = S.practice ? 0 : (SAVE.run||0);
+    S.best = 0; S.out = 0; S.counted = 0; S.freshBadge = 0; S.rs = 0;
     S.times = []; S.used = {}; S.locked = true;
-    el.score.textContent = '0'; el.streak.textContent = '0';
+    el.score.textContent = '0'; el.streak.textContent = String(S.streak);
+    paintBadges();
     el.play.hidden = false; el.done.hidden = true; el.strip.hidden = false;
     nextQuestion();
   }
@@ -785,26 +858,48 @@
     S.locked = true; stopCountdown(); el.clock.classList.add('spent');
     var secs = secondsUsed(); S.times.push(secs);
     var right = S.opts[i] === S.correct;
+    var n = S.level + 1;
+    var gate = S.practice ? 0 : fastLimit();
+    var counted = right && (!gate || secs <= gate);
     wash(right ? 'good' : 'bad');
     revealOptions(right ? null : btn);
     el.fill.style.width = (S.q/CONFIG.round*100) + '%';
     var t = ' <span class="t">' + secs.toFixed(1) + 's</span>';
     if(right){
-      S.score++; S.streak++; if(S.streak > S.best) S.best = S.streak;
-      el.feedback.innerHTML = (S.streak >= 3 ? 'Right, ' + S.streak + ' in a row.' : 'Right.') + t;
-      el.feedback.className = 'feedback good';
+      S.score++; S.streak++; S.rs++; if(S.rs > S.best) S.best = S.rs;
+      if(counted) S.counted++;
+      if(!S.practice){
+        if(counted) SAVE.reps[n] = Math.min(CONFIG.gateReps, (SAVE.reps[n]||0) + 1);
+        SAVE.run = S.streak;
+        var fresh = awardBadges(); if(fresh) S.freshBadge = fresh;
+        saveProgress();
+      }
+      var reps = SAVE.reps[n] || 0;
+      if(!gate){
+        el.feedback.innerHTML = (S.streak >= 3 ? 'Right, ' + S.streak + ' in a row.' : 'Right.') + t;
+        el.feedback.className = 'feedback good';
+      } else if(counted){
+        el.feedback.innerHTML = 'Right.' + t + ' <span class="t">\u00b7</span> ' + reps + ' of ' + CONFIG.gateReps + '.';
+        el.feedback.className = 'feedback good';
+      } else {
+        el.feedback.innerHTML = 'Too slow.' + t + ' <span class="t">\u00b7</span> ' + reps + ' of ' + CONFIG.gateReps + '.';
+        el.feedback.className = 'feedback';
+      }
     } else {
-      S.streak = 0;
+      S.streak = 0; S.rs = 0;
+      if(!S.practice){ SAVE.run = 0; saveProgress(); }
       el.feedback.innerHTML = 'Not quite. ' + S.a + ' + ' + S.b + ' = ' + S.correct + '.' + t;
       el.feedback.className = 'feedback bad';
     }
     el.score.textContent = String(S.score); el.streak.textContent = String(S.streak);
-    advance(right ? 900 : 1900);
+    paintBadges();
+    advance(right ? 1100 : 1900);
   }
 
   function timeUp(){
     if(S.locked) return;
-    S.locked = true; S.out++; S.streak = 0;
+    S.locked = true; S.out++; S.streak = 0; S.rs = 0;
+    if(!S.practice){ SAVE.run = 0; saveProgress(); }
     wash('bad');
     el.clock.classList.add('spent');
     revealOptions(null);
@@ -821,23 +916,23 @@
     var total = S.times.reduce(function(x,y){ return x+y; }, 0);
     var avg = S.times.length ? total/S.times.length : 0;
     var st = starsFor(S.score);
-    var passed = false, nextUp = 0, note = '';
+    var note = '';
 
     if(!S.practice){
       var n = S.level + 1;
-      passed = (S.score >= CONFIG.passCorrect && S.out <= CONFIG.passMaxTimeouts);
+      var gate = fastLimit();
+      var reps = SAVE.reps[n] || 0;
       if(st > (SAVE.stars[n] || 0)) SAVE.stars[n] = st;
       if(avg > 0 && (!SAVE.best[n] || avg < SAVE.best[n])) SAVE.best[n] = Math.round(avg*10)/10;
-      if(passed && !SAVE.passed[n]) SAVE.passed[n] = true;
       touchDay();
       saveProgress();
-      if(passed && n < CONFIG.levels.length && unlockedLevel() === n+1){
-        nextUp = n + 1;
-        note = 'Level ' + n + ' passed. Level ' + nextUp + ' is open.';
-      } else if(passed){
-        note = (n >= CONFIG.levels.length) ? 'Level ' + n + ' passed. That is the last one.' : 'Level ' + n + ' passed.';
+      if(reps >= CONFIG.gateReps){
+        note = (n >= CONFIG.levels.length)
+          ? 'Level ' + n + ' cleared. That is the last one.'
+          : 'Level ' + n + ' cleared. Level ' + (n+1) + ' is open.';
       } else {
-        note = 'Not yet. ' + CONFIG.passCorrect + ' right, with no more than ' + CONFIG.passMaxTimeouts + ' run out, opens the next level.';
+        note = reps + ' of ' + CONFIG.gateReps + ' fast at ' + gate.toFixed(1) + 's.';
+        if(n < CONFIG.levels.length) note += ' ' + (CONFIG.gateReps - reps) + ' more opens level ' + (n+1) + '.';
       }
     }
 
@@ -847,6 +942,16 @@
     el.doneBest.textContent = String(S.best);
     el.doneAvg.textContent = S.times.length ? avg.toFixed(1) + 's' : 'n/a';
     el.doneOut.textContent = String(S.out);
+    el.doneBadges.hidden = S.practice;
+    el.doneBadges.innerHTML = '';
+    if(!S.practice){
+      CONFIG.badges.forEach(function(b){
+        var chip = document.createElement('span');
+        chip.className = 'chip' + (SAVE.badges[b] ? ' on' : '') + (b === S.freshBadge ? ' new' : '');
+        chip.textContent = b + ' in a row';
+        el.doneBadges.appendChild(chip);
+      });
+    }
     el.doneLine.textContent = S.practice ? 'Practice round. Nothing saved.' : note;
     el.hint.textContent = S.practice
       ? 'Practice: ' + (S.carry ? 'carrying' : 'no carrying') + ', ' + S.limit + ' seconds.'
