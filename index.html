@@ -1278,7 +1278,7 @@
       var b = document.createElement('b');
       b.textContent = n + '. ' + L2.name;
       var s = document.createElement('span');
-      s.textContent = capital(L2.about) + ' \u00b7 ' + L2.fast.toFixed(1) + 's';
+      s.textContent = capital(L2.about) + ' \u00b7\u00a0' + L2.fast.toFixed(1) + 's';
       row.appendChild(b); row.appendChild(s);
       el.statsTable.appendChild(row);
     });
