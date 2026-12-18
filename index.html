@@ -159,6 +159,8 @@
   }
   .clock small{font-size:10px;font-weight:700;color:var(--muted)}
   .clock.spent{opacity:.55}
+  .clock.between{opacity:1;gap:4px}
+  .clock #clockNum{min-width:2ch;text-align:right}
   .sum{
     display:flex;align-items:center;justify-content:center;
     height:var(--sum-h,104px);font-size:var(--sum-size,64px);font-weight:700;
@@ -351,6 +353,8 @@
   .prow b{flex:0 0 38%;color:var(--ink);font-weight:700}
   .prow.here{color:var(--ink)}
   .prow.here b{color:var(--green)}
+  .levelbadge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;white-space:nowrap;color:var(--ink);font-size:11px;font-weight:700}
+  .levelbadge .badge{width:15px;min-width:15px;height:15px;font-size:10px}
   .graderow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;color:var(--muted)}
   .graderow .linkbtn{font-size:11px}
 </style>
@@ -404,7 +408,7 @@
   <section class="card glass" id="play" hidden>
     <div class="qhead">
       <div class="qlabel" id="playLabel">Level 1</div>
-      <div class="clock" id="clock"><span id="clockNum">30</span><small>s</small></div>
+      <div class="clock" id="clock"><small id="clockPhase" hidden></small><span id="clockNum">30</span><small>s</small></div>
     </div>
     <div class="sum" id="sum">47 <span class="op">+</span> 68</div>
     <div class="options" id="options"></div>
@@ -515,6 +519,7 @@
     practiceBtn:document.getElementById('practiceBtn'), resetBtn:document.getElementById('resetBtn'),
     play:document.getElementById('play'), playLabel:document.getElementById('playLabel'),
     clock:document.getElementById('clock'), clockNum:document.getElementById('clockNum'),
+    clockPhase:document.getElementById('clockPhase'),
     sum:document.getElementById('sum'), options:document.getElementById('options'), feedback:document.getElementById('feedback'),
     done:document.getElementById('done'), doneStars:document.getElementById('doneStars'),
     doneScore:document.getElementById('doneScore'), doneBest:document.getElementById('doneBest'),
@@ -545,7 +550,7 @@
     q:0, score:0, streak:0, best:0, out:0,
     a:0, b:0, correct:0, opts:[], times:[], locked:true, used:{},
     counted:0, freshBadge:0, rs:0,
-    startedAt:0, deadline:0, timer:null
+    startedAt:0, deadline:0, timer:null, advanceTimer:null, advanceTick:null
   };
 
   /* ---------- small helpers ---------- */
@@ -668,13 +673,20 @@
     return t;
   }
   function dayKey(d){ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+  function previousDayKey(d){ return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate()-1, 12)); }
+  function showDayStreak(){
+    var today = new Date();
+    var active = SAVE.lastDay === dayKey(today) || SAVE.lastDay === previousDayKey(today);
+    el.days.textContent = active ? String(SAVE.days || 0) : '0';
+  }
   function touchDay(){
     var today = new Date(), k = dayKey(today);
     if(SAVE.lastDay === k) return;
-    var y = new Date(today.getTime()-86400000);
-    SAVE.days = (SAVE.lastDay === dayKey(y)) ? (SAVE.days||0)+1 : 1;
+    SAVE.days = (SAVE.lastDay === previousDayKey(today)) ? (SAVE.days||0)+1 : 1;
     SAVE.lastDay = k;
   }
+  window.addEventListener('focus', showDayStreak);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) showDayStreak(); });
   function starsFor(score){
     if(score >= CONFIG.stars.three) return 3;
     if(score >= CONFIG.stars.two) return 2;
@@ -859,7 +871,8 @@
   function startCountdown(){
     stopCountdown();
     S.startedAt = now(); S.deadline = S.startedAt + S.limit*1000;
-    el.clock.classList.remove('spent');
+    el.clock.classList.remove('spent', 'between');
+    el.clockPhase.hidden = true;
     el.clockNum.textContent = String(S.limit);
     S.timer = window.setInterval(function(){
       var left = S.deadline - now();
@@ -868,11 +881,18 @@
     }, 100);
   }
   function stopCountdown(){ if(S.timer){ window.clearInterval(S.timer); S.timer = null; } }
+  function stopAdvance(){
+    window.clearTimeout(S.advanceTimer);
+    window.clearInterval(S.advanceTick);
+    S.advanceTimer = S.advanceTick = null;
+  }
   function secondsUsed(){ return Math.round((now()-S.startedAt)/100)/10; }
 
   /* ---------- views ---------- */
   function showView(v){
+    if(v !== 'play'){ stopCountdown(); stopAdvance(); }
     S.view = v;
+    showDayStreak();
     var roundish = (v === 'play' || v === 'done');
     el.home.hidden = (v !== 'home');
     el.play.hidden = (v !== 'play');
@@ -917,7 +937,6 @@
       row.addEventListener('click', function(){ if(open) startLevel(i); else openSheet(n); });
       el.levels.appendChild(row);
     });
-    el.days.textContent = SAVE.days > 0 ? String(SAVE.days) : '0';
     el.run.textContent = String(SAVE.run||0);
     el.totalStars.textContent = String(totalStars());
     paintBadges();
@@ -959,6 +978,7 @@
 
   function newRound(){
     stopCountdown();
+    stopAdvance();
     S.q = 0; S.score = 0; S.streak = S.practice ? 0 : (SAVE.run||0);
     S.best = 0; S.out = 0; S.counted = 0; S.freshBadge = 0; S.rs = 0;
     S.times = []; S.used = {}; S.locked = true;
@@ -1007,7 +1027,20 @@
     if(chosen) chosen.classList.add('is-wrong');
   }
   function advance(ms){
-    window.setTimeout(function(){ if(S.q >= CONFIG.round) finish(); else nextQuestion(); }, ms);
+    stopAdvance();
+    var until = now() + ms;
+    var isLast = S.q >= CONFIG.round;
+    el.clockPhase.textContent = isLast ? 'Results in' : 'Next in';
+    el.clockPhase.hidden = false;
+    el.clock.classList.add('between');
+    function tick(){ el.clockNum.textContent = (Math.max(0, Math.ceil((until-now())/100))/10).toFixed(1); }
+    tick();
+    S.advanceTick = window.setInterval(tick, 50);
+    S.advanceTimer = window.setTimeout(function(){
+      stopAdvance();
+      if(S.view !== 'play') return;
+      if(isLast) finish(); else nextQuestion();
+    }, ms);
   }
 
   function choose(i, btn){
@@ -1279,6 +1312,12 @@
       b.textContent = n + '. ' + L2.name;
       var s = document.createElement('span');
       s.textContent = capital(L2.about) + ' \u00b7\u00a0' + L2.fast.toFixed(1) + 's';
+      if(levelCleared(n)){
+        var badge = document.createElement('span');
+        badge.className = 'levelbadge';
+        badge.innerHTML = '<span class="badge" aria-hidden="true">&#10003;</span>Badge earned';
+        s.appendChild(badge);
+      }
       row.appendChild(b); row.appendChild(s);
       el.statsTable.appendChild(row);
     });
