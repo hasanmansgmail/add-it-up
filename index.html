@@ -302,6 +302,57 @@
   .donebtns .again{flex:1}
   .donebtns .ghost{margin-left:0}
   @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
+
+  /* ---- level list: seven rows fit, and read as a scroll when they cannot ---- */
+  .levels{gap:5px;padding-bottom:1px;scrollbar-width:none}
+  .levels::-webkit-scrollbar{display:none}
+  .levels.more{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),rgba(0,0,0,0) 100%);
+               mask-image:linear-gradient(to bottom,#000 calc(100% - 20px),rgba(0,0,0,0) 100%)}
+  .lvl{padding:5px 12px}
+  .lvl-meta{margin-top:1px}
+  .lvl-gate{margin-top:3px}
+  .links{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+
+  /* ---- first run: school year ---- */
+  .choices{display:flex;flex-wrap:wrap;gap:8px}
+  .choice{
+    flex:1 1 0;min-width:calc(33.333% - 6px);border:1px solid var(--chip-line);border-radius:16px;
+    background:var(--chip);color:var(--ink);font:inherit;font-size:14px;font-weight:700;padding:14px 6px;
+    cursor:pointer;box-shadow:var(--chip-shadow);
+    transition:transform .12s ease,border-color .18s ease,background .18s ease,color .18s ease;
+  }
+  .choice:active{transform:scale(.985)}
+  .choice:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .choice[aria-pressed="true"]{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+  .suggest{display:flex;flex-direction:column;gap:9px;animation:rise .2s ease both}
+  .suggest p{margin:0;font-size:14px;line-height:1.45}
+  .suggest .small{font-size:12px;color:var(--muted)}
+  .suggest .again{padding:14px;font-size:16px}
+  .bigline{margin:0;font-size:16px;line-height:1.45;color:var(--ink)}
+
+  /* ---- locked level sheet ---- */
+  .sheetwrap{
+    position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;
+    padding:12px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    background:rgba(8,12,20,.36);
+  }
+  @media (prefers-color-scheme: dark){ .sheetwrap{background:rgba(0,0,0,.55)} }
+  .sheet{width:100%;max-width:500px;border-radius:26px;padding:18px 16px 14px;display:flex;flex-direction:column;gap:9px;animation:rise .22s ease both}
+  .sheet h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em}
+  .sheet p{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}
+  .sheet .again{padding:14px;font-size:16px;margin-top:2px}
+  .sheet .ghost{margin-left:0;text-align:center}
+
+  /* ---- progress screen ---- */
+  #stats{flex:1 1 auto;min-height:0;margin:0;overflow:auto;padding:16px 14px 14px;scrollbar-width:none}
+  #stats::-webkit-scrollbar{display:none}
+  .ptable{display:flex;flex-direction:column;gap:7px}
+  .prow{display:flex;gap:10px;font-size:12px;line-height:1.35;color:var(--muted)}
+  .prow b{flex:0 0 38%;color:var(--ink);font-weight:700}
+  .prow.here{color:var(--ink)}
+  .prow.here b{color:var(--green)}
+  .graderow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;color:var(--muted)}
+  .graderow .linkbtn{font-size:11px}
 </style>
 </head>
 <body>
@@ -326,6 +377,17 @@
     <div class="qcount" id="qcount">1 / 10</div>
   </div>
 
+  <section class="card glass" id="grade" hidden>
+    <div class="homehead">
+      <div class="qlabel">To start</div>
+      <p class="bigline" id="gradeQ">Which school year is your child in?</p>
+      <div class="homenote">It only picks a starting level. It never stops them going higher, and it can be changed later.</div>
+    </div>
+    <div class="choices" id="gradeChoices"></div>
+    <div class="suggest" id="gradeSuggest" hidden></div>
+    <div class="homenote" id="gradeNote">Grade suggestions follow the CAPS number ranges used in South African schools.</div>
+  </section>
+
   <section class="card glass" id="home">
     <div class="homehead">
       <div class="qlabel">Pick a level</div>
@@ -333,7 +395,10 @@
     </div>
     <div class="levels" id="levels"></div>
     <button class="ghost wide" id="practiceBtn" type="button">Practice, nothing saved</button>
-    <button class="linkbtn" id="resetBtn" type="button">Reset progress</button>
+    <div class="links">
+      <button class="linkbtn" id="statsBtn" type="button">Your progress</button>
+      <button class="linkbtn" id="resetBtn" type="button">Reset progress</button>
+    </div>
   </section>
 
   <section class="card glass" id="play" hidden>
@@ -360,6 +425,18 @@
       <button class="again" id="again" type="button">Play again</button>
       <button class="ghost" id="toLevels" type="button">Levels</button>
     </div>
+  </section>
+
+  <section class="card glass" id="stats" hidden>
+    <div class="homehead">
+      <div class="qlabel">Your progress</div>
+      <p class="bigline" id="statsLine"></p>
+    </div>
+    <div class="facts" id="statsFacts"></div>
+    <div class="ptable" id="statsTable"></div>
+    <div class="homenote" id="statsNote"></div>
+    <div class="graderow"><span id="statsGrade"></span><button class="linkbtn" id="gradeChange" type="button">Change</button></div>
+    <button class="ghost wide" id="statsBack" type="button">Levels</button>
   </section>
 
   <div class="foot" id="foot" hidden>
@@ -389,6 +466,16 @@
     </div>
   </div>
   <div class="hint" id="hint"></div>
+
+  <div class="sheetwrap" id="sheetWrap" hidden>
+    <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="qlabel" id="sheetKicker">Locked</div>
+      <h2 id="sheetTitle">Level</h2>
+      <p id="sheetBody"></p>
+      <button class="again" id="sheetTry" type="button">Try it anyway</button>
+      <button class="ghost wide" id="sheetClose" type="button">Not now</button>
+    </div>
+  </div>
 </main>
 <script>
 (function(){
@@ -405,13 +492,13 @@
     stars: { three: 10, two: 8, one: 6 },   // minimum right for 3, 2, 1 stars
     badges: [10, 25, 50],      // run of right answers that earns a badge
     levels: [
-      { name:'Single digits',          digits:1, carry:false, seconds:30, fast:6.0 },
-      { name:'No carrying',            digits:2, carry:false, seconds:30, fast:5.0 },
-      { name:'Carrying',               digits:2, carry:true,  seconds:30, fast:4.6 },
-      { name:'Carrying, quicker',      digits:2, carry:true,  seconds:20, fast:4.2 },
-      { name:'Three digits',           digits:3, carry:false, seconds:30, fast:3.8 },
-      { name:'Three digits, carrying', digits:3, carry:true,  seconds:30, fast:3.4 },
-      { name:'Mixed, 15 seconds',      digits:0, carry:null,  seconds:15, fast:3.0 }
+      { name:'Single digits',          say:'single-digit sums',            about:'one digit plus one digit, answers under ten', digits:1, carry:false, seconds:30, fast:6.0 },
+      { name:'No carrying',            say:'two-digit sums',               about:'two-digit sums that do not carry over ten',  digits:2, carry:false, seconds:30, fast:5.0 },
+      { name:'Carrying',               say:'two-digit sums with carrying', about:'two-digit sums that carry over ten',         digits:2, carry:true,  seconds:30, fast:4.6 },
+      { name:'Carrying, quicker',      say:'two-digit sums with carrying', about:'the same carrying sums on a shorter clock',  digits:2, carry:true,  seconds:20, fast:4.2 },
+      { name:'Three digits',           say:'three-digit sums',             about:'three-digit sums that do not carry',         digits:3, carry:false, seconds:30, fast:3.8 },
+      { name:'Three digits, carrying', say:'three-digit sums with carrying',about:'three-digit sums that carry over ten',        digits:3, carry:true,  seconds:30, fast:3.4 },
+      { name:'Mixed, 15 seconds',      say:'mixed sums',                   about:'two and three digits, carrying or not',      digits:0, carry:null,  seconds:15, fast:3.0 }
     ]
   };
   var SAVE_KEY = 'additup.progress.v1';
@@ -438,6 +525,16 @@
     backBtn:document.getElementById('backBtn'), limit:document.getElementById('limit'),
     prog:document.getElementById('prog'), hint:document.getElementById('hint'),
     wash:document.getElementById('wash'),
+    grade:document.getElementById('grade'), gradeChoices:document.getElementById('gradeChoices'),
+    gradeSuggest:document.getElementById('gradeSuggest'),
+    stats:document.getElementById('stats'), statsLine:document.getElementById('statsLine'),
+    statsFacts:document.getElementById('statsFacts'), statsTable:document.getElementById('statsTable'),
+    statsNote:document.getElementById('statsNote'), statsGrade:document.getElementById('statsGrade'),
+    gradeChange:document.getElementById('gradeChange'), statsBtn:document.getElementById('statsBtn'),
+    statsBack:document.getElementById('statsBack'),
+    sheetWrap:document.getElementById('sheetWrap'), sheetKicker:document.getElementById('sheetKicker'),
+    sheetTitle:document.getElementById('sheetTitle'), sheetBody:document.getElementById('sheetBody'),
+    sheetTry:document.getElementById('sheetTry'), sheetClose:document.getElementById('sheetClose'),
     segs:[].slice.call(document.querySelectorAll('.segbtn'))
   };
 
@@ -458,8 +555,8 @@
   function clamp(n,a,b){ return n<a?a:(n>b?b:n); }
 
   /* ---------- saved progress ---------- */
-  var SAVE_V = 3;   // v3 added the single-digit level at the front, so every older level number moves up one
-  function blankProgress(){ return { v:SAVE_V, open:1, reps:{}, stars:{}, best:{}, run:0, badges:{}, days:0, lastDay:null }; }
+  var SAVE_V = 4;   // v3 added the single-digit level at the front; v4 adds the school year, best run and round history
+  function blankProgress(){ return { v:SAVE_V, open:1, reps:{}, stars:{}, best:{}, run:0, badges:{}, days:0, lastDay:null, grade:null, bestRun:0, rounds:[] }; }
   function loadProgress(){
     var d = blankProgress();
     try{
@@ -471,7 +568,7 @@
       // saves written before v3 number their levels one lower than this build does
       var from = parseInt(o.v, 10);
       if(!isFinite(from) || from < 1) from = 1;
-      var shift = from < SAVE_V ? 1 : 0;
+      var shift = (from < 3) ? 1 : 0;
       function levelNum(v){ var n = parseInt(v,10); if(!(n >= 1)) return 0; n += shift; return (n>=1 && n<=max) ? n : 0; }
       // older saves recorded a pass per level; a pass carried ten right answers,
       // so it opens that level's gate now.
@@ -506,6 +603,23 @@
         var oldSeq = 1;
         while(oldSeq <= max - shift && (d.reps[oldSeq + shift]||0) >= CONFIG.gateReps) oldSeq++;
         d.open = Math.max(d.open, clamp(oldSeq + shift, 1, max));
+      }
+      // v4: school year, best run, and the last few rounds for the progress screen
+      if(o.grade !== null && o.grade !== undefined){
+        var gr = parseInt(o.grade, 10);
+        if(isFinite(gr) && gr >= 0 && gr <= 7) d.grade = gr;
+      }
+      var br = parseInt(o.bestRun, 10);
+      if(isFinite(br) && br >= 0 && br < 100000) d.bestRun = br;
+      if(Object.prototype.toString.call(o.rounds) === '[object Array]'){
+        o.rounds.slice(-12).forEach(function(r){
+          if(!r || typeof r !== 'object') return;
+          var lv = parseInt(r.l,10), sc = parseInt(r.s,10), av = parseFloat(r.a), ts = parseInt(r.t,10);
+          if(!(lv >= 1 && lv <= max)) return;
+          d.rounds.push({ l:lv, s:(isFinite(sc) ? clamp(sc,0,CONFIG.round) : 0),
+                          a:(isFinite(av) && av > 0 && av < 600 ? Math.round(av*10)/10 : 0),
+                          t:(isFinite(ts) ? ts : 0) });
+        });
       }
     }catch(e){ return blankProgress(); }
     return d;
@@ -759,16 +873,21 @@
   /* ---------- views ---------- */
   function showView(v){
     S.view = v;
+    var roundish = (v === 'play' || v === 'done');
     el.home.hidden = (v !== 'home');
     el.play.hidden = (v !== 'play');
     el.done.hidden = (v !== 'done');
-    el.strip.hidden = (v === 'home');
-    el.statsHome.hidden = (v !== 'home');
-    el.statsPlay.hidden = (v === 'home');
-    el.foot.hidden = false;
+    el.grade.hidden = (v !== 'grade');
+    el.stats.hidden = (v !== 'stats');
+    el.strip.hidden = !roundish;
+    el.statsHome.hidden = roundish;
+    el.statsPlay.hidden = !roundish;
+    el.foot.hidden = (v === 'grade' || v === 'stats');
     el.backBtn.hidden = (v !== 'play');
     el.practiceRow.hidden = !(S.practice && v !== 'home');
     if(v === 'home'){ el.hint.textContent = ''; renderHome(); }
+    if(v === 'grade'){ el.hint.textContent = ''; renderGrade(); }
+    if(v === 'stats'){ el.hint.textContent = ''; renderStats(); }
   }
 
   function starsMarkup(n){
@@ -788,14 +907,14 @@
       var row = document.createElement('button');
       row.type = 'button';
       row.className = 'lvl' + (open ? '' : ' is-locked');
-      row.disabled = !open;
+      row.setAttribute('aria-disabled', open ? 'false' : 'true');
       row.innerHTML = '<span class="lvl-n">'+n+'</span>'+
         '<span class="lvl-body"><span class="lvl-name">'+L.name+'</span>'+
         '<span class="lvl-meta">'+L.fast.toFixed(1)+'s to beat'+(best?' \u00b7 best '+best.toFixed(1)+'s':'')+'</span>'+
         '<span class="lvl-gate"><span class="lvl-track"><span class="lvl-fill" style="width:'+pct+'%"></span></span>'+
         '<span class="lvl-count">'+reps+' of '+CONFIG.gateReps+'</span></span></span>'+
         '<span class="lvl-stars">'+starsMarkup(SAVE.stars[n]||0)+'</span>';
-      row.addEventListener('click', function(){ if(open) startLevel(i); });
+      row.addEventListener('click', function(){ if(open) startLevel(i); else openSheet(n); });
       el.levels.appendChild(row);
     });
     el.days.textContent = SAVE.days > 0 ? String(SAVE.days) : '0';
@@ -803,7 +922,19 @@
     el.totalStars.textContent = String(totalStars());
     paintBadges();
     el.hint.textContent = '';
+    window.requestAnimationFrame(updateFade);
   }
+
+  // when seven rows cannot all fit, the list fades at its bottom edge so a
+  // half-seen card reads as "more below" rather than a broken list
+  function updateFade(){
+    var l = el.levels;
+    if(!l) return;
+    var more = (l.scrollHeight - l.scrollTop - l.clientHeight) > 2;
+    l.classList.toggle('more', more);
+  }
+  el.levels.addEventListener('scroll', updateFade);
+  window.addEventListener('resize', function(){ window.requestAnimationFrame(updateFade); });
 
   /* ---------- round flow ---------- */
   function startLevel(i){
@@ -950,6 +1081,8 @@
       var reps = SAVE.reps[n] || 0;
       if(st > (SAVE.stars[n] || 0)) SAVE.stars[n] = st;
       if(avg > 0 && (!SAVE.best[n] || avg < SAVE.best[n])) SAVE.best[n] = Math.round(avg*10)/10;
+      SAVE.bestRun = Math.max(SAVE.bestRun||0, SAVE.run||0, S.best||0);
+      SAVE.rounds = (SAVE.rounds||[]).concat([{ l:n, s:S.score, a:Math.round(avg*10)/10, t:Date.now() }]).slice(-12);
       touchDay();
       saveProgress();
       if(reps >= CONFIG.gateReps){
@@ -986,6 +1119,185 @@
     el.hint.textContent = S.practice ? ('Practice: ' + (S.carry?'carrying':'no carrying') + ', ' + S.limit + ' seconds.') : '';
   }
 
+  /* ---------- school year -> suggested start ----------
+     The bands follow the CAPS number ranges set by the Department of Basic
+     Education, which is what South African schools teach:
+       Grade 1  answers up to 20, number bonds to 10      (Foundation Phase, range 20)
+       Grade 2  add to 99, subtract from 99               (range 99)
+       Grade 3  add to 999, subtract from 999             (range 1000)
+       Grade 4  addition and subtraction of whole numbers of at least 4 digits
+       Grade 5  at least 5 digits
+       Grade 6  at least 6 digits
+       Grade 7  revision of addition and subtraction to at least 6 digits
+     Sources:
+       CAPS Mathematics Grades R-3 (Foundation Phase)
+       https://www.education.gov.za/Portals/0/CD/National%20Curriculum%20Statements%20and%20Vocational/CAPS%20MATHS%20ENGLISH%20%20GR%20R%20FS.pdf
+       CAPS Mathematics Intermediate Phase (Grades 4-6)
+       https://www.education.gov.za/Portals/0/Documents/Policies/CAPS/MATHEMATICS%20Intermediate.pdf
+       CAPS Mathematics Senior Phase (Grades 7-9)
+       https://www.education.gov.za/Portals/0/Documents/MATHEMATICS%20Sen.pdf
+     The app stops at three-digit sums, so grades 4 and up start at its
+     three-digit levels: there is nothing harder here to start them on.
+     A suggestion only sets where the list opens. It never caps a child.
+     ------------------------------------------------------------------ */
+  var GRADES = [
+    { g:1, level:1 },
+    { g:2, level:2 },
+    { g:3, level:3 },
+    { g:4, level:5 },
+    { g:5, level:6 },
+    { g:6, level:7 },
+    { g:7, level:7 }
+  ];
+  function gradeLevel(g){
+    if(!g) return 1;
+    for(var i=0;i<GRADES.length;i++) if(GRADES[i].g === g) return GRADES[i].level;
+    return 1;
+  }
+  function capital(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : ''; }
+
+  function renderGrade(){
+    var picked = (SAVE.grade === null || SAVE.grade === undefined) ? -1 : SAVE.grade;
+    el.gradeChoices.innerHTML = '';
+    for(var g=1; g<=7; g++) addChoice(g);
+    addChoice(0);
+    el.gradeSuggest.hidden = true;
+    el.gradeSuggest.innerHTML = '';
+    if(picked >= 0) pickGrade(picked);
+
+    function addChoice(g){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice';
+      b.setAttribute('data-g', String(g));
+      b.setAttribute('aria-pressed', 'false');
+      b.textContent = g ? 'Grade ' + g : 'Not sure';
+      b.addEventListener('click', function(){ pickGrade(g); });
+      el.gradeChoices.appendChild(b);
+    }
+  }
+
+  function pickGrade(g){
+    [].forEach.call(el.gradeChoices.querySelectorAll('.choice'), function(b){
+      b.setAttribute('aria-pressed', Number(b.getAttribute('data-g')) === g ? 'true' : 'false');
+    });
+    var n = gradeLevel(g), L = CONFIG.levels[n-1];
+    var p = document.createElement('p');
+    p.innerHTML = g
+      ? 'Grade ' + g + ' usually starts on <b>' + L.name + '</b>.'
+      : 'No problem. Start at the beginning, <b>' + L.name + '</b>.';
+    var q = document.createElement('p');
+    q.className = 'small';
+    q.textContent = capital(L.about) + '.';
+    var start = document.createElement('button');
+    start.type = 'button'; start.className = 'again';
+    start.textContent = 'Start on ' + L.name;
+    start.addEventListener('click', function(){ applyGrade(g, n); });
+    var other = document.createElement('button');
+    other.type = 'button'; other.className = 'ghost wide';
+    other.textContent = 'Pick a level myself';
+    other.addEventListener('click', function(){ applyGrade(g, 0); });
+    el.gradeSuggest.innerHTML = '';
+    el.gradeSuggest.appendChild(p);
+    el.gradeSuggest.appendChild(q);
+    el.gradeSuggest.appendChild(start);
+    el.gradeSuggest.appendChild(other);
+    el.gradeSuggest.hidden = false;
+  }
+
+  function applyGrade(g, lvl){
+    SAVE.grade = g;
+    if(lvl && lvl > 1) SAVE.open = Math.max(parseInt(SAVE.open,10)||1, lvl);
+    saveProgress();
+    showView('home');
+  }
+
+  /* ---------- locked level sheet ---------- */
+  var sheetLevel = 0;
+  function openSheet(n){
+    if(!(n >= 2)) return;
+    sheetLevel = n;
+    var L = CONFIG.levels[n-1], P = CONFIG.levels[n-2];
+    var have = SAVE.reps[n-1] || 0;
+    el.sheetKicker.textContent = 'Level ' + n + ' \u00b7 locked';
+    el.sheetTitle.textContent = L.name;
+    el.sheetBody.textContent = 'Level ' + (n-1) + ', ' + P.name + ', has ' + have + ' of ' +
+      CONFIG.gateReps + ' fast answers. Ten opens this one.';
+    el.sheetWrap.hidden = false;
+    el.sheetClose.focus();
+  }
+  function closeSheet(){ el.sheetWrap.hidden = true; sheetLevel = 0; }
+  function tryLevel(n){
+    SAVE.open = Math.max(parseInt(SAVE.open,10)||1, n);
+    saveProgress();
+    startLevel(n-1);
+  }
+  el.sheetClose.addEventListener('click', closeSheet);
+  el.sheetTry.addEventListener('click', function(){ var n = sheetLevel; closeSheet(); if(n) tryLevel(n); });
+  el.sheetWrap.addEventListener('click', function(e){ if(e.target === el.sheetWrap) closeSheet(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !el.sheetWrap.hidden) closeSheet(); });
+
+  /* ---------- progress screen ---------- */
+  function verdictFor(L, avg){
+    if(!avg) return 'with room to speed up';
+    if(avg <= L.fast) return 'which is inside the ' + L.fast.toFixed(1) + 's this level wants';
+    if(avg <= L.fast*1.3) return 'which is close to the ' + L.fast.toFixed(1) + 's this level wants';
+    return 'with room to speed up towards ' + L.fast.toFixed(1) + 's';
+  }
+
+  function renderStats(){
+    var seq = 1;
+    while(seq < CONFIG.levels.length && levelCleared(seq)) seq++;
+    var recent = (SAVE.rounds || []).slice(-5);
+    // where the child is: the level they last played, or the first one not cleared yet
+    var cur = recent.length ? recent[recent.length-1].l : seq;
+    var allDone = levelCleared(CONFIG.levels.length);
+    var L = CONFIG.levels[cur-1];
+    var answers = recent.length * CONFIG.round;
+    var right = 0, secs = 0;
+    recent.forEach(function(r){ right += (r.s||0); secs += (r.a||0); });
+    var avg = recent.length ? secs/recent.length : 0;
+    var acc = answers ? Math.round(right/answers*100) : 0;
+    var best = Math.max(SAVE.bestRun||0, SAVE.run||0);
+
+    el.statsLine.textContent = !recent.length
+      ? 'No rounds yet. Play a level and this fills in.'
+      : 'You can do ' + L.say + ' at about ' + avg.toFixed(1) + 's an answer, ' + verdictFor(L, avg) + '.';
+
+    el.statsFacts.innerHTML = '';
+    addFact('Level', allDone ? 'all 7' : (cur + ' of 7'));
+    addFact('Average', recent.length ? avg.toFixed(1) + 's' : 'n/a');
+    addFact('Right', recent.length ? acc + '%' : 'n/a');
+    addFact('Best streak', String(best));
+
+    el.statsTable.innerHTML = '';
+    CONFIG.levels.forEach(function(L2, i){
+      var n = i+1;
+      var row = document.createElement('div');
+      row.className = 'prow' + (n === cur && !allDone ? ' here' : '');
+      var b = document.createElement('b');
+      b.textContent = n + '. ' + L2.name;
+      var s = document.createElement('span');
+      s.textContent = capital(L2.about) + ' \u00b7 ' + L2.fast.toFixed(1) + 's';
+      row.appendChild(b); row.appendChild(s);
+      el.statsTable.appendChild(row);
+    });
+
+    el.statsNote.textContent = recent.length
+      ? 'Measured against your own last ' + recent.length + (recent.length === 1 ? ' round' : ' rounds') + ' on this phone. No age or grade average is used.'
+      : 'Measured against your own rounds on this phone. No age or grade average is used.';
+    el.statsGrade.textContent = SAVE.grade ? ('School year: Grade ' + SAVE.grade) : 'School year: not set';
+
+    function addFact(label, value){
+      var d = document.createElement('div');
+      d.textContent = label;
+      var b = document.createElement('b');
+      b.textContent = value;
+      d.appendChild(b);
+      el.statsFacts.appendChild(d);
+    }
+  }
+
   /* ---------- controls ---------- */
   function paintSegs(){
     el.segs.forEach(function(b){
@@ -1019,6 +1331,9 @@
     paintBG(progressT(), true);
   });
   el.practiceBtn.addEventListener('click', startPractice);
+  el.statsBtn.addEventListener('click', function(){ showView('stats'); });
+  el.statsBack.addEventListener('click', function(){ showView('home'); });
+  el.gradeChange.addEventListener('click', function(){ showView('grade'); });
   el.toLevels.addEventListener('click', function(){ showView('home'); });
   el.backBtn.addEventListener('click', function(){ showView('home'); });
   el.again.addEventListener('click', function(){
@@ -1029,7 +1344,7 @@
       if(window.confirm('Clear levels, stars, streak and best times on this device?')){
         SAVE = blankProgress();
         try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
-        renderHome();
+        showView('grade');
       }
     });
   }
@@ -1062,7 +1377,7 @@
   el.prog.setAttribute('aria-checked', S.prog ? 'true' : 'false');
   paintSegs();
   paintBG(0, false);
-  showView('home');
+  showView((SAVE.grade === null || SAVE.grade === undefined) ? 'grade' : 'home');
 
   if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
     window.addEventListener('load', function(){
