@@ -193,7 +193,7 @@
   .feedback.good{color:var(--green);font-weight:700}
   .feedback.bad{color:var(--red);font-weight:700}
   .feedback .t{font-weight:500;color:var(--muted)}
-  #home{flex:0 0 auto;margin:auto 0;min-height:0}
+  #home{flex:0 1 auto;margin:auto 0;min-height:0;padding:14px 14px 12px}
   #done{flex:0 0 auto;margin:auto 0;padding-top:28px;padding-bottom:28px;justify-content:center;gap:14px;text-align:center}
   .scorebig{font-size:clamp(58px,18vw,88px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
   .scorebig small{font-size:.34em;font-weight:700;color:var(--muted)}
@@ -249,10 +249,10 @@
   /* levels + rewards */
   .homehead{display:flex;flex-direction:column;gap:4px}
   .homenote{font-size:12px;color:var(--muted);line-height:1.35}
-  .levels{display:flex;flex-direction:column;gap:9px;flex:1;min-height:0;overflow:auto}
+  .levels{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:auto}
   .lvl{
     display:flex;align-items:center;gap:12px;width:100%;text-align:left;
-    padding:11px 13px;border-radius:18px;border:1px solid var(--chip-line);
+    padding:6px 13px;border-radius:18px;border:1px solid var(--chip-line);
     background:var(--chip);color:var(--ink);font:inherit;cursor:pointer;
     box-shadow:var(--chip-shadow);
     -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
@@ -269,7 +269,7 @@
   .lvl-stars{flex:0 0 auto;font-size:14px;letter-spacing:2px;color:var(--track)}
   .lvl-stars .on{color:#d99b1f}
   @media (prefers-color-scheme: dark){ .lvl-stars .on{color:#f2bb45} }
-  .lvl-gate{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .lvl-gate{display:flex;align-items:center;gap:8px;margin-top:5px}
   .lvl-track{flex:1;height:4px;border-radius:99px;background:var(--track);overflow:hidden}
   .lvl-fill{display:block;height:100%;border-radius:99px;background:var(--green);opacity:.75;transition:width .3s ease}
   .lvl-count{font-size:10px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -285,7 +285,7 @@
   .badgerow .chip.on{color:var(--ink);border-color:rgba(217,155,31,.55);background:rgba(217,155,31,.14)}
   .badgerow .chip.new{box-shadow:0 0 0 2px rgba(217,155,31,.32)}
   @media (max-width:380px){
-    .lvl{gap:10px;padding:10px 11px}
+    .lvl{gap:10px;padding:6px 11px}
     .lvl-n{width:26px;height:26px;font-size:13px}
     .lvl-name{font-size:14px}
   }
@@ -405,6 +405,7 @@
     stars: { three: 10, two: 8, one: 6 },   // minimum right for 3, 2, 1 stars
     badges: [10, 25, 50],      // run of right answers that earns a badge
     levels: [
+      { name:'Single digits',          digits:1, carry:false, seconds:30, fast:6.0 },
       { name:'No carrying',            digits:2, carry:false, seconds:30, fast:5.0 },
       { name:'Carrying',               digits:2, carry:true,  seconds:30, fast:4.6 },
       { name:'Carrying, quicker',      digits:2, carry:true,  seconds:20, fast:4.2 },
@@ -457,7 +458,8 @@
   function clamp(n,a,b){ return n<a?a:(n>b?b:n); }
 
   /* ---------- saved progress ---------- */
-  function blankProgress(){ return { v:2, reps:{}, stars:{}, best:{}, run:0, badges:{}, days:0, lastDay:null }; }
+  var SAVE_V = 3;   // v3 added the single-digit level at the front, so every older level number moves up one
+  function blankProgress(){ return { v:SAVE_V, open:1, reps:{}, stars:{}, best:{}, run:0, badges:{}, days:0, lastDay:null }; }
   function loadProgress(){
     var d = blankProgress();
     try{
@@ -466,7 +468,11 @@
       var o = JSON.parse(raw);
       if(!o || typeof o !== 'object') return d;
       var max = CONFIG.levels.length;
-      function levelNum(v){ var n = parseInt(v,10); return (n>=1 && n<=max) ? n : 0; }
+      // saves written before v3 number their levels one lower than this build does
+      var from = parseInt(o.v, 10);
+      if(!isFinite(from) || from < 1) from = 1;
+      var shift = from < SAVE_V ? 1 : 0;
+      function levelNum(v){ var n = parseInt(v,10); if(!(n >= 1)) return 0; n += shift; return (n>=1 && n<=max) ? n : 0; }
       // older saves recorded a pass per level; a pass carried ten right answers,
       // so it opens that level's gate now.
       if(o.passed && typeof o.passed === 'object'){
@@ -492,10 +498,22 @@
       }
       var dy = parseInt(o.days,10); d.days = (isFinite(dy) && dy>=0 && dy<100000) ? dy : 0;
       d.lastDay = (typeof o.lastDay === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(o.lastDay)) ? o.lastDay : null;
+      // the furthest level he had open stays open. a save from before v3 records it
+      // one place lower, and the new single-digit level goes in front of it.
+      var op = parseInt(o.open,10);
+      if(isFinite(op) && op>=1) d.open = clamp(op + shift, 1, max);
+      if(shift){
+        var oldSeq = 1;
+        while(oldSeq <= max - shift && (d.reps[oldSeq + shift]||0) >= CONFIG.gateReps) oldSeq++;
+        d.open = Math.max(d.open, clamp(oldSeq + shift, 1, max));
+      }
     }catch(e){ return blankProgress(); }
     return d;
   }
   function saveProgress(){
+    var seq = 1;
+    while(seq < CONFIG.levels.length && levelCleared(seq)) seq++;
+    if(!(SAVE.open >= seq)) SAVE.open = seq;
     try{ localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); }catch(e){}
   }
   var SAVE = loadProgress();
@@ -504,6 +522,8 @@
   function unlockedLevel(){
     var n = 1;
     while(n < CONFIG.levels.length && levelCleared(n)) n++;
+    var keep = parseInt(SAVE.open,10);
+    if(isFinite(keep) && keep > n) n = Math.min(keep, CONFIG.levels.length);
     return n;
   }
   function fastLimit(){ var L = CONFIG.levels[S.level]; return L ? L.fast : 0; }
@@ -589,7 +609,13 @@
   function buildOptions(a,b){
     var correct = a+b, units = (a%10)+(b%10);
     var dropCarry = correct - 10*Math.floor(units/10);
-    var groups = [
+    // on a sum this small the tens-based decoys give the answer away, so the
+    // single-digit level gets near misses instead
+    var groups = (correct <= 12) ? [
+      { vals:shuffle([correct+1, correct-1]) },
+      { vals:shuffle([correct+2, correct-2]) },
+      { vals:shuffle([correct+3, correct-3]) }
+    ] : [
       { vals:[dropCarry] },
       { vals:[swapLastTwo(correct)] },
       { vals:shuffle([correct+10, correct-10]) },
