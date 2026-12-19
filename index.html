@@ -381,6 +381,7 @@
   #stats .facts b{font-size:17px;margin-top:1px}
   #stats .homenote{font-size:11px;line-height:1.3}
   #stats .ghost{padding:9px 12px;font-size:12.5px}
+  .stats-details{display:flex;flex-direction:column;gap:4px;min-height:0}
   .ptable{display:flex;flex-direction:column;gap:5px}
   .prow{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;font-size:12px;line-height:1.3;color:var(--muted);min-width:0}
   .prow b{flex:1 1 auto;color:var(--ink);font-weight:700;white-space:nowrap}
@@ -502,9 +503,11 @@
       <p class="bigline" id="statsLine"></p>
     </div>
     <div class="facts" id="statsFacts"></div>
-    <div class="ptable" id="statsTable"></div>
-    <div class="homenote" id="statsNote"></div>
-    <div class="graderow"><span id="statsGrade"></span><button class="linkbtn" id="gradeChange" type="button">Change</button></div>
+    <div class="stats-details">
+      <div class="ptable" id="statsTable"></div>
+      <div class="homenote" id="statsNote"></div>
+      <div class="graderow"><span id="statsGrade"></span><button class="linkbtn" id="gradeChange" type="button">Change</button></div>
+    </div>
     <button class="ghost wide" id="statsBack" type="button">Levels</button>
   </section>
 
