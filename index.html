@@ -371,18 +371,44 @@
   .sheet .again{padding:14px;font-size:16px;margin-top:2px}
   .sheet .ghost{margin-left:0;text-align:center}
 
-  /* ---- progress screen ---- */
-  #stats{flex:1 1 auto;min-height:0;margin:0;overflow:auto;padding:16px 14px 14px;scrollbar-width:none}
+  /* ---- progress screen: everything on one screen, nothing to scroll ---- */
+  #stats{flex:0 1 auto;margin:auto 0;min-height:0;overflow:auto;padding:14px 14px 12px;gap:9px;justify-content:space-between;scrollbar-width:none}
   #stats::-webkit-scrollbar{display:none}
-  .ptable{display:flex;flex-direction:column;gap:7px}
-  .prow{display:flex;gap:10px;font-size:12px;line-height:1.35;color:var(--muted)}
-  .prow b{flex:0 0 38%;color:var(--ink);font-weight:700}
+  #stats .homehead{gap:2px}
+  #stats .bigline{font-size:13.5px;line-height:1.38}
+  #stats .qlabel{font-size:10px}
+  #stats .facts{gap:15px;font-size:11px}
+  #stats .facts b{font-size:17px;margin-top:1px}
+  #stats .homenote{font-size:11px;line-height:1.3}
+  #stats .ghost{padding:9px 12px;font-size:12.5px}
+  .ptable{display:flex;flex-direction:column;gap:5px}
+  .prow{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;font-size:12px;line-height:1.3;color:var(--muted);min-width:0}
+  .prow b{flex:1 1 auto;color:var(--ink);font-weight:700;white-space:nowrap}
+  .prow .pdesc{flex:0 0 100%;min-width:0;font-size:11px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prow .pmeta{flex:0 0 auto;margin-left:auto;font-size:11px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:4px}
+  .prow .pmeta .badge{width:15px;min-width:15px;height:15px;font-size:10px}
   .prow.here{color:var(--ink)}
   .prow.here b{color:var(--green)}
-  .levelbadge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;white-space:nowrap;color:var(--ink);font-size:11px;font-weight:700}
-  .levelbadge .badge{width:15px;min-width:15px;height:15px;font-size:10px}
   .graderow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;color:var(--muted)}
   .graderow .linkbtn{font-size:11px}
+  @media (max-height:700px){
+    #stats{padding:12px 13px 10px;gap:7px}
+    #stats .bigline{font-size:12.5px;line-height:1.34}
+    #stats .facts b{font-size:16px}
+    #stats .homenote{font-size:10.5px}
+    #stats .ghost{padding:8px 12px;font-size:12px}
+    .ptable{gap:4px}
+    .prow{font-size:11px}
+    .prow .pmeta{font-size:10.5px}
+    .graderow{font-size:10.5px}
+  }
+  @media (max-width:340px){
+    .prow{font-size:10.5px}
+    .prow .pdesc{font-size:10px;line-height:1.28}
+    .ptable{gap:3px}
+    #stats .homenote{font-size:10px}
+    #stats .facts b{font-size:15px}
+  }
 </style>
 </head>
 <body>
@@ -530,13 +556,13 @@
     stars: { three: 10, two: 8, one: 6 },   // minimum right for 3, 2, 1 stars
     badges: [10, 25, 50],      // run of right answers that earns a badge
     levels: [
-      { name:'Single digits',          say:'single-digit sums',            about:'one digit plus one digit, answers under ten', digits:1, carry:false, seconds:30, fast:6.0 },
-      { name:'No carrying',            say:'two-digit sums',               about:'two-digit sums that do not carry over ten',  digits:2, carry:false, seconds:30, fast:5.0 },
-      { name:'Carrying',               say:'two-digit sums with carrying', about:'two-digit sums that carry over ten',         digits:2, carry:true,  seconds:30, fast:4.6 },
-      { name:'Carrying, quicker',      say:'two-digit sums with carrying', about:'the same carrying sums on a shorter clock',  digits:2, carry:true,  seconds:20, fast:4.2 },
-      { name:'Three digits',           say:'three-digit sums',             about:'three-digit sums that do not carry',         digits:3, carry:false, seconds:30, fast:3.8 },
-      { name:'Three digits, carrying', say:'three-digit sums with carrying',about:'three-digit sums that carry over ten',        digits:3, carry:true,  seconds:30, fast:3.4 },
-      { name:'Mixed, 15 seconds',      say:'mixed sums',                   about:'two and three digits, carrying or not',      digits:0, carry:null,  seconds:15, fast:3.0 }
+      { name:'Single digits',          say:'single-digit sums',            about:'one digit plus one digit, answers under ten', digits:1, carry:false, seconds:30, fast:6.0, short:'one digit plus one digit, under ten' },
+      { name:'No carrying',            say:'two-digit sums',               about:'two-digit sums that do not carry over ten',  digits:2, carry:false, seconds:30, fast:5.0, short:'two digits, no carrying' },
+      { name:'Carrying',               say:'two-digit sums with carrying', about:'two-digit sums that carry over ten',         digits:2, carry:true,  seconds:30, fast:4.6, short:'two digits, carrying over ten' },
+      { name:'Carrying, quicker',      say:'two-digit sums with carrying', about:'the same carrying sums on a shorter clock',  digits:2, carry:true,  seconds:20, fast:4.2, short:'the same sums on a 20s clock' },
+      { name:'Three digits',           say:'three-digit sums',             about:'three-digit sums that do not carry',         digits:3, carry:false, seconds:30, fast:3.8, short:'three digits, no carrying' },
+      { name:'Three digits, carrying', say:'three-digit sums with carrying',about:'three-digit sums that carry over ten',        digits:3, carry:true,  seconds:30, fast:3.4, short:'three digits, carrying over ten' },
+      { name:'Mixed, 15 seconds',      say:'mixed sums',                   about:'two and three digits, carrying or not',      digits:0, carry:null,  seconds:15, fast:3.0, short:'two and three digits, mixed' }
     ]
   };
   var SAVE_KEY = 'additup.progress.v1';
@@ -925,6 +951,19 @@
   function secondsUsed(){ return Math.round((now()-S.startedAt)/100)/10; }
 
   /* ---------- views ---------- */
+  // the progress card keeps the same footprint as the level list card
+  function statsFrame(){
+    if(S.view !== 'stats' || !el.stats || el.stats.hidden) return;
+    el.stats.style.minHeight = ''; el.stats.style.maxHeight = '';
+    if(!el.levels.children.length) renderHome();
+    el.stats.hidden = true; el.home.hidden = false;
+    var h = el.home.getBoundingClientRect().height;
+    el.home.hidden = true; el.stats.hidden = false;
+    if(h > 200){
+      el.stats.style.minHeight = h.toFixed(2) + 'px';
+      el.stats.style.maxHeight = h.toFixed(2) + 'px';
+    }
+  }
   function showView(v){
     if(v !== 'play'){ stopCountdown(); stopAdvance(); }
     S.view = v;
@@ -943,7 +982,7 @@
     el.foot.hidden = (v === 'grade' || v === 'stats') || (el.backBtn.hidden && el.practiceRow.hidden);
     if(v === 'home'){ el.hint.textContent = ''; renderHome(); }
     if(v === 'grade'){ el.hint.textContent = ''; renderGrade(); }
-    if(v === 'stats'){ el.hint.textContent = ''; renderStats(); }
+    if(v === 'stats'){ el.hint.textContent = ''; renderStats(); statsFrame(); }
   }
 
   function starsMarkup(n){
@@ -990,6 +1029,7 @@
   }
   el.levels.addEventListener('scroll', updateFade);
   window.addEventListener('resize', function(){ window.requestAnimationFrame(updateFade); });
+  window.addEventListener('resize', function(){ if(S.view === 'stats') statsFrame(); });
 
   /* ---------- round flow ---------- */
   function startLevel(i){
@@ -1309,8 +1349,8 @@
   /* ---------- progress screen ---------- */
   function verdictFor(L, avg){
     if(!avg) return 'with room to speed up';
-    if(avg <= L.fast) return 'which is inside the ' + L.fast.toFixed(1) + 's this level wants';
-    if(avg <= L.fast*1.3) return 'which is close to the ' + L.fast.toFixed(1) + 's this level wants';
+    if(avg <= L.fast) return 'inside the ' + L.fast.toFixed(1) + 's this level wants';
+    if(avg <= L.fast*1.3) return 'close to the ' + L.fast.toFixed(1) + 's this level wants';
     return 'with room to speed up towards ' + L.fast.toFixed(1) + 's';
   }
 
@@ -1347,20 +1387,25 @@
       var b = document.createElement('b');
       b.textContent = n + '. ' + L2.name;
       var s = document.createElement('span');
-      s.textContent = capital(L2.about) + ' \u00b7\u00a0' + L2.fast.toFixed(1) + 's';
+      s.className = 'pdesc';
+      s.textContent = (L2.short || L2.about) + ' \u00b7\u00a0' + L2.fast.toFixed(1) + 's';
+      var m = document.createElement('span');
+      m.className = 'pmeta';
       if(levelCleared(n)){
         var badge = document.createElement('span');
-        badge.className = 'levelbadge';
-        badge.innerHTML = '<span class="badge" aria-hidden="true">&#10003;</span>Badge earned';
-        s.appendChild(badge);
+        badge.className = 'badge';
+        badge.setAttribute('role', 'img');
+        badge.setAttribute('aria-label', 'Badge earned');
+        badge.textContent = '\u2713';
+        m.appendChild(badge);
       }
-      row.appendChild(b); row.appendChild(s);
+      row.appendChild(b); row.appendChild(m); row.appendChild(s);
       el.statsTable.appendChild(row);
     });
 
     el.statsNote.textContent = recent.length
-      ? 'Measured against your own last ' + recent.length + (recent.length === 1 ? ' round' : ' rounds') + ' on this phone. No age or grade average is used.'
-      : 'Measured against your own rounds on this phone. No age or grade average is used.';
+      ? 'Measured against your own last ' + recent.length + (recent.length === 1 ? ' round' : ' rounds') + '. No age or grade average.'
+      : 'Measured against your own rounds on this phone. No age or grade average.';
     el.statsGrade.textContent = SAVE.grade ? ('School year: Grade ' + SAVE.grade) : 'School year: not set';
 
     function addFact(label, value){
