@@ -1,4 +1,4 @@
-var CACHE = 'add-it-up-v6';
+var CACHE = 'add-it-up-v7';
 var ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', function(e){

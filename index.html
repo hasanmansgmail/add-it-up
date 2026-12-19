@@ -122,7 +122,32 @@
     border-radius:30px;
     box-shadow:var(--shadow), inset 0 1px 0 var(--hair);
   }
-  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 0;position:relative}
+  .infobtn{
+    flex:0 0 auto;width:30px;height:30px;padding:0;border-radius:50%;
+    display:grid;place-items:center;color:var(--ink);cursor:pointer;
+    background:var(--glass-soft);border:1px solid var(--glass-line);
+    -webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);
+    box-shadow:inset 0 1px 0 var(--hair);
+  }
+  .infobtn svg{width:17px;height:17px;display:block}
+  .infobtn:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .infobtn[aria-expanded="true"]{background:var(--glass)}
+  .infoscrim{position:fixed;inset:0;z-index:35;background:rgba(8,12,20,.20)}
+  @media (prefers-color-scheme: dark){ .infoscrim{background:rgba(0,0,0,.42)} }
+  .infomenu{
+    position:absolute;right:2px;top:100%;margin-top:8px;z-index:40;
+    width:236px;max-width:calc(100vw - 34px);
+    padding:8px;border-radius:18px;
+    background:rgba(250,251,255,.94);border:1px solid rgba(255,255,255,.86);
+    -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+    box-shadow:0 22px 48px -20px rgba(28,42,68,.45), 0 2px 8px rgba(28,42,68,.10);
+    animation:rise .16s ease both;
+  }
+  @media (prefers-color-scheme: dark){
+    .infomenu{background:rgba(18,23,34,.95);border-color:rgba(255,255,255,.12);
+      box-shadow:0 24px 52px -22px rgba(0,0,0,.8), 0 2px 10px rgba(0,0,0,.4)}
+  }
   .brand{font-size:15px;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
   .stats{display:flex;gap:8px;min-width:0}
   .pill .badge{margin-left:2px;align-self:center}
@@ -293,7 +318,8 @@
   }
   @media (max-width:430px){
     .bar{flex-wrap:wrap}
-    .stats{flex:1 1 100%;justify-content:space-between;gap:6px}
+    .stats{flex:1 1 100%;justify-content:space-between;gap:6px;order:3}
+    .infobtn{order:2;margin-left:auto}
   }
   .wide{width:100%;margin-left:0;text-align:center;justify-content:center}
   .linkbtn{background:none;border:0;color:var(--muted);font:inherit;font-size:11px;text-decoration:underline;padding:2px;cursor:pointer;align-self:center}
@@ -373,6 +399,19 @@
       <span class="pill"><b id="days">0</b><span>day streak</span></span>
       <span class="pill"><b id="run">0</b><span>in a row</span><i class="badge" id="badgeHome" hidden></i></span>
       <span class="pill"><b id="totalStars">0</b><span>stars</span></span>
+    </div>
+    <button class="infobtn" id="infoBtn" type="button" aria-label="Settings" aria-haspopup="true" aria-expanded="false" aria-controls="infoMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="9.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="12" cy="7.5" r="1.15" fill="currentColor"/>
+        <path d="M12 10.7v6.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="infoscrim" id="infoScrim" hidden></div>
+    <div class="infomenu" id="infoMenu" role="dialog" aria-label="Settings" hidden>
+      <button class="toggle" id="prog" type="button" role="switch" aria-checked="false">
+        <span>Progress colour</span><span class="track" aria-hidden="true"></span>
+      </button>
     </div>
   </header>
 
@@ -461,11 +500,6 @@
       </label>
     </div>
     <div class="row">
-      <button class="toggle" id="prog" type="button" role="switch" aria-checked="false">
-        <span>Progress colour</span><span class="track" aria-hidden="true"></span>
-      </button>
-    </div>
-    <div class="row">
       <button class="ghost wide" id="backBtn" type="button">Levels</button>
     </div>
   </div>
@@ -529,6 +563,8 @@
     foot:document.getElementById('foot'), practiceRow:document.getElementById('practiceRow'),
     backBtn:document.getElementById('backBtn'), limit:document.getElementById('limit'),
     prog:document.getElementById('prog'), hint:document.getElementById('hint'),
+    infoBtn:document.getElementById('infoBtn'), infoMenu:document.getElementById('infoMenu'),
+    infoScrim:document.getElementById('infoScrim'),
     wash:document.getElementById('wash'),
     grade:document.getElementById('grade'), gradeChoices:document.getElementById('gradeChoices'),
     gradeSuggest:document.getElementById('gradeSuggest'),
@@ -902,9 +938,9 @@
     el.strip.hidden = !roundish;
     el.statsHome.hidden = roundish;
     el.statsPlay.hidden = !roundish;
-    el.foot.hidden = (v === 'grade' || v === 'stats');
     el.backBtn.hidden = (v !== 'play');
     el.practiceRow.hidden = !(S.practice && v !== 'home');
+    el.foot.hidden = (v === 'grade' || v === 'stats') || (el.backBtn.hidden && el.practiceRow.hidden);
     if(v === 'home'){ el.hint.textContent = ''; renderHome(); }
     if(v === 'grade'){ el.hint.textContent = ''; renderGrade(); }
     if(v === 'stats'){ el.hint.textContent = ''; renderStats(); }
@@ -1368,6 +1404,28 @@
     el.prog.setAttribute('aria-checked', S.prog ? 'true' : 'false');
     savePrefs();
     paintBG(progressT(), true);
+  });
+
+  /* ---------- the info menu (top right) ---------- */
+  function setInfo(open){
+    el.infoMenu.hidden = !open;
+    el.infoScrim.hidden = !open;
+    el.infoBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  el.infoBtn.addEventListener('click', function(e){
+    e.stopPropagation();
+    var open = el.infoMenu.hidden;
+    setInfo(open);
+    if(open) el.prog.focus();
+  });
+  el.infoScrim.addEventListener('click', function(){ setInfo(false); });
+  document.addEventListener('click', function(e){
+    if(el.infoMenu.hidden) return;
+    if(el.infoMenu.contains(e.target) || el.infoBtn.contains(e.target)) return;
+    setInfo(false);
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !el.infoMenu.hidden){ setInfo(false); el.infoBtn.focus(); }
   });
   el.practiceBtn.addEventListener('click', startPractice);
   el.statsBtn.addEventListener('click', function(){ showView('stats'); });
